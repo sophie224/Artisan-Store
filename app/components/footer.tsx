@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { formatPrice } from "@/lib/format";
-import { navLinks } from "@/lib/navigation";
-import { categoryHref, getCategories } from "@/lib/products";
+import { categories, categoryHref, navLinks } from "@/lib/navigation";
 import { storeInfo } from "@/lib/site";
 
 export default function Footer() {
@@ -19,7 +18,7 @@ export default function Footer() {
         <div>
           <h2 className="text-sm uppercase tracking-widest text-cream">Shop</h2>
           <ul className="mt-4 space-y-3 text-sm">
-            {getCategories().map((category) => (
+            {categories.map((category) => (
               <li key={category}>
                 <Link
                   href={categoryHref(category)}

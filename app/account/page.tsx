@@ -3,6 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
+import OrderStatusBadge from "@/app/components/order-status-badge";
+import { formatDate, formatPrice } from "@/lib/format";
+import { getOrdersForUser } from "@/lib/orders";
 import { getCurrentUser } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -14,9 +17,10 @@ export default async function AccountPage() {
   if (!user) {
     redirect("/signin");
   }
+  const orders = await getOrdersForUser(user.id);
 
   const memberSince = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(
-    new Date(user.createdAt),
+    user.createdAt,
   );
 
   return (
@@ -38,6 +42,33 @@ export default async function AccountPage() {
           <dd className="text-ink">{memberSince}</dd>
         </div>
       </dl>
+
+      <h2 className="mt-12 font-serif text-2xl text-ink">Your orders</h2>
+      {orders.length === 0 ? (
+        <p className="mt-4 text-ink/70">Orders you place while signed in will show here.</p>
+      ) : (
+        <ul role="list" className="mt-4 divide-y divide-ink/10 rounded-lg border border-ink/10 bg-white">
+          {orders.map((order) => (
+            <li key={order.id}>
+              <Link
+                href={`/orders/${order.id}`}
+                className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 transition hover:bg-ink/[0.03]"
+              >
+                <span>
+                  <span className="block font-medium text-ink">Order #{order.number}</span>
+                  <span className="text-sm text-ink/60">
+                    {formatDate(order.createdAt)}, {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
+                  </span>
+                </span>
+                <span className="flex items-center gap-4">
+                  <OrderStatusBadge status={order.status} />
+                  <span className="tabular-nums text-ink">{formatPrice(order.total)}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="mt-10 flex flex-wrap items-center gap-4">
         <Link

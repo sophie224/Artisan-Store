@@ -5,6 +5,7 @@ export const storeInfo = {
   hours: "Mon-Fri, 9:00-17:00",
   shippingTime: "2-4 business days",
   freeShippingThreshold: 10000,
+  shippingFee: 800,
   returnDays: 30,
 };
 

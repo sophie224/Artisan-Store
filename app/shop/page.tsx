@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ProductCard from "@/app/components/product-card";
-import { categoryHref, getCategories, getProducts, getProductsByCategory } from "@/lib/products";
+import { categories, categoryHref } from "@/lib/navigation";
+import { getProducts } from "@/lib/products";
 
 export const metadata: Metadata = {
   title: "Shop",
@@ -13,18 +14,20 @@ type Props = {
 
 export default async function ShopPage({ searchParams }: Props) {
   const { category: rawCategory } = await searchParams;
-  const categories = getCategories();
+  const allProducts = await getProducts();
   const requested = Array.isArray(rawCategory) ? rawCategory[0] : rawCategory;
   const activeCategory = requested && categories.includes(requested) ? requested : undefined;
-  const products = activeCategory ? getProductsByCategory(activeCategory) : getProducts();
+  const products = activeCategory
+    ? allProducts.filter((product) => product.category === activeCategory)
+    : allProducts;
 
   const filters = [
-    { label: "All", href: "/shop", active: !activeCategory, count: getProducts().length },
+    { label: "All", href: "/shop", active: !activeCategory, count: allProducts.length },
     ...categories.map((category) => ({
       label: category,
       href: categoryHref(category),
       active: category === activeCategory,
-      count: getProductsByCategory(category).length,
+      count: allProducts.filter((product) => product.category === category).length,
     })),
   ];
 

@@ -1,15 +1,17 @@
 'use client';
 
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
-import { Minus, Plus, ShoppingBasket, X } from "lucide-react";
+import { ShoppingBasket, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/app/components/cart-provider";
+import QuantityStepper from "@/app/components/quantity-stepper";
 import { formatPrice } from "@/lib/format";
 import { storeInfo } from "@/lib/site";
 
 export default function CartDrawer() {
-  const { lines, subtotal, isOpen, closeCart, removeItem, setQuantity, clearCart } = useCart();
+  const { lines, totals, hasStockIssue, status, isOpen, closeCart, clearCart, refresh } = useCart();
+  const { subtotal } = totals;
   const amountToFreeShipping = Math.max(storeInfo.freeShippingThreshold - subtotal, 0);
   const shippingProgress = Math.min(subtotal / storeInfo.freeShippingThreshold, 1) * 100;
 
@@ -41,10 +43,19 @@ export default function CartDrawer() {
                     </button>
                   </div>
 
+                  {status === "error" && (
+                    <p role="alert" className="mt-6 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+                      Current prices and stock could not be loaded.{" "}
+                      <button type="button" onClick={refresh} className="font-medium underline">
+                        Try again
+                      </button>
+                    </p>
+                  )}
+
                   {lines.length === 0 ? (
                     <div className="mt-20 flex flex-col items-center text-center text-ink/60">
                       <ShoppingBasket aria-hidden="true" className="size-12" />
-                      <p className="mt-4">Your cart is empty.</p>
+                      <p className="mt-4">{status === "ready" ? "Your cart is empty." : "Loading your cart..."}</p>
                       <Link
                         href="/shop"
                         onClick={closeCart}
@@ -55,7 +66,9 @@ export default function CartDrawer() {
                     </div>
                   ) : (
                     <ul role="list" className="mt-8 divide-y divide-ink/10">
-                      {lines.map(({ product, quantity, lineTotal }) => (
+                      {lines.map((line) => {
+                        const { product, lineTotal } = line;
+                        return (
                         <li key={product.id} className="flex py-6">
                           <div className="relative size-24 shrink-0 overflow-hidden rounded-md border border-ink/10">
                             <Image
@@ -80,40 +93,13 @@ export default function CartDrawer() {
                               {formatPrice(product.price)} each
                             </p>
 
-                            <div className="flex flex-1 items-end justify-between text-sm">
-                              <div className="flex items-center rounded-md border border-ink/20">
-                                <button
-                                  type="button"
-                                  onClick={() => setQuantity(product.id, quantity - 1)}
-                                  className="p-1.5 text-ink/70 hover:text-ink"
-                                >
-                                  <span className="sr-only">Decrease quantity of {product.name}</span>
-                                  <Minus aria-hidden="true" className="size-4" />
-                                </button>
-                                <span className="w-8 text-center tabular-nums" aria-live="polite">
-                                  {quantity}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setQuantity(product.id, quantity + 1)}
-                                  className="p-1.5 text-ink/70 hover:text-ink"
-                                >
-                                  <span className="sr-only">Increase quantity of {product.name}</span>
-                                  <Plus aria-hidden="true" className="size-4" />
-                                </button>
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={() => removeItem(product.id)}
-                                className="font-medium text-accent hover:text-accent-hover"
-                              >
-                                Remove
-                              </button>
+                            <div className="mt-3 flex flex-1 items-end">
+                              <QuantityStepper line={line} />
                             </div>
                           </div>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
                   )}
                 </div>
@@ -124,7 +110,7 @@ export default function CartDrawer() {
                       <p>Subtotal</p>
                       <p>{formatPrice(subtotal)}</p>
                     </div>
-                    <p className="mt-0.5 text-sm text-ink/60">Shipping and taxes calculated at checkout.</p>
+                    <p className="mt-0.5 text-sm text-ink/60">Shipping is added at checkout.</p>
                     <div className="mt-4">
                       <p className="text-sm text-ink/80">
                         {amountToFreeShipping > 0
@@ -135,13 +121,19 @@ export default function CartDrawer() {
                         <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${shippingProgress}%` }} />
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled
-                      className="mt-6 w-full rounded-md bg-accent px-6 py-3 text-base font-medium text-cream shadow-xs disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      Checkout (coming soon)
-                    </button>
+                    {hasStockIssue ? (
+                      <p className="mt-6 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+                        Fix the quantities marked above to check out.
+                      </p>
+                    ) : (
+                      <Link
+                        href="/checkout"
+                        onClick={closeCart}
+                        className="mt-6 block w-full rounded-md bg-accent px-6 py-3 text-center text-base font-medium text-cream shadow-xs transition hover:bg-accent-hover"
+                      >
+                        Go to checkout
+                      </Link>
+                    )}
                     <div className="mt-6 flex justify-between text-sm">
                       <button
                         type="button"

@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: artisan
+      POSTGRES_PASSWORD: artisan
+      POSTGRES_DB: artisan_store
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U artisan -d artisan_store"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    # Started only by `docker compose --profile full up`, so `docker compose up db` stays quick.
+    profiles: ["full"]
+    environment:
+      DATABASE_URL: postgres://artisan:artisan@db:5432/artisan_store
+      # For local use only. Set SESSION_SECRET in your shell for anything else.
+      SESSION_SECRET: ${SESSION_SECRET:-local-development-secret-change-me-0000}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

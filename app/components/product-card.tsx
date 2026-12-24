@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import AddToCartButton from "@/app/components/add-to-cart-button";
+import StockNote from "@/app/components/stock-note";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
 
@@ -21,8 +22,11 @@ export default function ProductCard({ product }: { product: Product }) {
         <h3 className="mt-1 font-serif text-lg text-ink">{product.name}</h3>
       </Link>
       <div className="mt-3 flex items-center justify-between">
-        <p className="font-medium text-ink">{formatPrice(product.price)}</p>
-        <AddToCartButton productId={product.id} />
+        <div>
+          <p className="font-medium text-ink">{formatPrice(product.price)}</p>
+          <StockNote stock={product.stock} />
+        </div>
+        <AddToCartButton product={product} />
       </div>
     </div>
   );

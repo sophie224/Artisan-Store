@@ -5,33 +5,34 @@ import { notFound } from "next/navigation";
 import { Check, ChevronDown, Hand, RotateCcw, Truck } from "lucide-react";
 import AddToCartButton from "@/app/components/add-to-cart-button";
 import ProductCard from "@/app/components/product-card";
+import StockNote from "@/app/components/stock-note";
 import { formatPrice } from "@/lib/format";
-import { categoryHref, getProductBySlug, getProducts, getRelatedProducts } from "@/lib/products";
+import { categoryHref } from "@/lib/navigation";
+import { getProductBySlug, getRelatedProducts } from "@/lib/products";
 import { storeInfo } from "@/lib/site";
 
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
-export function generateStaticParams() {
-  return getProducts().map((product) => ({ slug: product.slug }));
-}
+// Prices and stock change, so the page is rendered for each request.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getProductBySlug(slug);
   return product ? { title: product.name, description: product.description } : {};
 }
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     notFound();
   }
 
-  const related = getRelatedProducts(product);
+  const related = await getRelatedProducts(product);
 
   const infoSections = [
     {
@@ -83,9 +84,10 @@ export default async function ProductPage({ params }: Props) {
             <p className="text-xs uppercase tracking-widest text-ink/50">{product.category}</p>
             <h1 className="mt-2 font-serif text-4xl text-ink sm:text-5xl">{product.name}</h1>
             <p className="mt-4 text-2xl text-ink">{formatPrice(product.price)}</p>
+            <StockNote stock={product.stock} />
             <p className="mt-8 text-lg leading-relaxed text-ink/70">{product.description}</p>
 
-            <AddToCartButton productId={product.id} className="mt-10 w-full px-8 py-3 sm:w-auto" />
+            <AddToCartButton product={product} className="mt-10 w-full px-8 py-3 sm:w-auto" />
 
             <ul className="mt-10 space-y-3 border-t border-ink/10 pt-8 text-sm text-ink/80">
               <li className="flex items-center gap-3">

@@ -5,7 +5,8 @@ import ProductCard from "@/app/components/product-card";
 import SectionHeading from "@/app/components/section-heading";
 import ValuesGrid from "@/app/components/values-grid";
 import { formatPrice } from "@/lib/format";
-import { categoryHref, getCategories, getFeaturedProducts, getProductsByCategory } from "@/lib/products";
+import { categories as categoryNames, categoryHref } from "@/lib/navigation";
+import { getProducts } from "@/lib/products";
 import { IMAGE_BASE, storeInfo } from "@/lib/site";
 
 const steps = [
@@ -23,11 +24,15 @@ const steps = [
   },
 ];
 
-export default function Home() {
-  const featured = getFeaturedProducts();
-  const categories = getCategories().map((category) => {
-    const products = getProductsByCategory(category);
-    return { name: category, count: products.length, image: products[0] };
+// Prices and stock change, so the page is rendered for each request.
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const products = await getProducts();
+  const featured = products.slice(0, 4);
+  const categories = categoryNames.flatMap((name) => {
+    const inCategory = products.filter((product) => product.category === name);
+    return inCategory.length > 0 ? [{ name, count: inCategory.length, image: inCategory[0] }] : [];
   });
 
   return (
